@@ -1,0 +1,40 @@
+
+name: Build Blue Water Touch 3
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Unpack Version 3 project
+        run: unzip -q Blue_Water_Touch_3_Project.zip -d v3
+
+      - name: Build APK
+        run: |
+          cd v3
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blue-Water-Touch-3-APK
+          path: v3/app/build/outputs/apk/debug/app-debug.apk
