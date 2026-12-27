@@ -33,7 +33,7 @@ public class WaterWallpaperService extends WallpaperService {
     private class WaterEngine extends Engine implements SharedPreferences.OnSharedPreferenceChangeListener {
         private static final int GRID_W = 128;
         private static final int GRID_H = 256;
-        private static final float DAMPING = 0.986f;
+        
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final SharedPreferences prefs = getSharedPreferences("water_settings", MODE_PRIVATE);
         // Grid row zero is the top edge of the displayed photograph.
@@ -58,7 +58,7 @@ public class WaterWallpaperService extends WallpaperService {
             @Override public void run() {
                 if (visible) {
                     drawFrame();
-                    handler.postDelayed(this, 33);
+                    handler.postDelayed(this, 16);
                 }
             }
         };
@@ -139,28 +139,33 @@ public class WaterWallpaperService extends WallpaperService {
         }
 
         private void addImpulse(float u, float v, float amount) {
-            int cx = Math.max(2, Math.min(GRID_W - 3, (int)(u * (GRID_W - 1))));
-            int cy = Math.max(2, Math.min(GRID_H - 3, (int)(v * (GRID_H - 1))));
+            int radius = Math.max(2, Math.min(6, prefs.getInt("size", 85) / 22));
+            int cx = Math.max(radius + 1, Math.min(GRID_W - radius - 2, (int)(u * (GRID_W - 1))));
+            int cy = Math.max(radius + 1, Math.min(GRID_H - radius - 2, (int)(v * (GRID_H - 1))));
             float strength = amount * (prefs.getInt("strength", 90) / 90f);
             // A soft, compact push into the water; the wave equation carries it outward.
-            for (int oy = -3; oy <= 3; oy++) for (int ox = -3; ox <= 3; ox++) {
+            for (int oy = -radius; oy <= radius; oy++) for (int ox = -radius; ox <= radius; ox++) {
                 float r2 = ox*ox + oy*oy;
-                if (r2 <= 10f) {
-                    float weight = (float)Math.exp(-r2 / 4.0);
+                if (r2 <= radius * radius) {
+                    float weight = (float)Math.exp(-r2 / (radius * radius * 0.48f));
                     current[(cy + oy) * GRID_W + cx + ox] -= strength * weight;
                 }
             }
         }
 
         private void simulate() {
-            // Stable, damped two-dimensional wave equation with a 0.22 wave-speed
-            // coefficient (below the 2-D explicit solver stability limit).
+            // Speed controls propagation; viscosity controls how quickly waves settle.
+            // Keep the coefficient below 0.5 for stability of this 2-D explicit solver.
+            int speedSetting = Math.max(20, Math.min(150, prefs.getInt("speed", 75)));
+            int viscositySetting = Math.max(20, Math.min(150, prefs.getInt("viscosity", 80)));
+            float wave = 0.24f + ((speedSetting - 20) / 130f) * 0.22f;
+            float damping = 0.994f - ((viscositySetting - 20) / 130f) * 0.012f;
             for (int y = 1; y < GRID_H - 1; y++) {
                 int row = y * GRID_W;
                 for (int x = 1; x < GRID_W - 1; x++) {
                     int i = row + x;
                     float neighbours = current[i-1] + current[i+1] + current[i-GRID_W] + current[i+GRID_W];
-                    float value = ((2f - 4f * 0.22f) * current[i] - previous[i] + 0.22f * neighbours) * DAMPING;
+                    float value = ((2f - 4f * wave) * current[i] - previous[i] + wave * neighbours) * damping;
                     if (value > 2f) value = 2f;
                     if (value < -2f) value = -2f;
                     next[i] = value;
@@ -267,9 +272,8 @@ public class WaterWallpaperService extends WallpaperService {
             if (textureReloadPending) { textureReloadPending=false; createPhotoTexture(); }
             long now=System.nanoTime();
             if(lastFrameNanos==0) lastFrameNanos=now;
-            // Two solver steps on slow frames, never more than two to protect battery.
+            // One stable solver step per 60 Hz frame keeps the touch response immediate.
             simulate();
-            if(now-lastFrameNanos>55000000L) simulate();
             lastFrameNanos=now;
             int strength=prefs.getInt("strength",90);
             float scale=(0.45f + strength/100f*0.8f);
