@@ -25,16 +25,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Unpack Version 3 project
-        run: unzip -q Blue_Water_Touch_3_Project.zip -d v3
+      - name: Prepare source project
+        run: cp -a source-export v4
 
       - name: Build APK
         run: |
-          cd v3
+          cd v4
           gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Blue-Water-Touch-3-APK
-          path: v3/app/build/outputs/apk/debug/app-debug.apk
+          path: v4/app/build/outputs/apk/debug/app-debug.apk
