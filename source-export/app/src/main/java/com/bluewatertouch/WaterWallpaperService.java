@@ -139,9 +139,10 @@ public class WaterWallpaperService extends WallpaperService {
         }
 
         private void addImpulse(float u, float v, float amount) {
-            int radius = Math.max(2, Math.min(5, prefs.getInt("size", 85) / 30));
+            int radius = Math.max(2, Math.min(10, prefs.getInt("size", 85) / 15));
             int cx = Math.max(radius + 1, Math.min(GRID_W - radius - 2, (int)(u * (GRID_W - 1))));
-            int cy = Math.max(radius + 1, Math.min(GRID_H - radius - 2, (int)(v * (GRID_H - 1))));
+            // The rendered photo is vertically flipped in texture space, so map touch Y to the same orientation.
+            int cy = Math.max(radius + 1, Math.min(GRID_H - radius - 2, (int)((1f - v) * (GRID_H - 1))));
             float strength = amount * (prefs.getInt("strength", 90) / 90f);
             // A soft, compact push into the water; the wave equation carries it outward.
             for (int oy = -radius; oy <= radius; oy++) for (int ox = -radius; ox <= radius; ox++) {
