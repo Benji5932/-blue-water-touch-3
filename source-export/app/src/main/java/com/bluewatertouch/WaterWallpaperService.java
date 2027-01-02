@@ -342,7 +342,7 @@ public class WaterWallpaperService extends WallpaperService {
                 "float d=texture2D(uHeight,vUv-vec2(0.0,uTexel.y)).r;" +
                 "float u=texture2D(uHeight,vUv+vec2(0.0,uTexel.y)).r;" +
                 "vec2 slope=vec2(r-l,u-d);" +
-                "vec2 offset=slope*(0.115*uStrength);" +
+                "vec2 offset=slope*(0.55*uStrength);" +
                 "vec2 sampleUv=clamp(vUv+offset,vec2(0.001),vec2(0.999));" +
                 "vec4 color=texture2D(uPhoto,sampleUv);" +
                 "float shine=clamp(length(slope)*1.8,0.0,0.10);" +
