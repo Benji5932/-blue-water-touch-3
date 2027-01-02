@@ -126,10 +126,10 @@ public class WaterWallpaperService extends WallpaperService {
                 float dx = x - lastX, dy = y - lastY;
                 float distance = (float)Math.hypot(dx, dy);
                 if (distance > 1f) {
-                    int steps = Math.max(1, (int)Math.ceil(distance / 7f));
+                    int steps = Math.max(1, (int)Math.ceil(distance / 12f));
                     for (int i = 1; i <= steps; i++) {
                         float t = i / (float)steps;
-                        addImpulse((lastX + dx*t) / width, (lastY + dy*t) / height, 0.52f);
+                        addImpulse((lastX + dx*t) / width, (lastY + dy*t) / height, 0.32f);
                     }
                     lastX = x; lastY = y;
                 }
@@ -139,7 +139,7 @@ public class WaterWallpaperService extends WallpaperService {
         }
 
         private void addImpulse(float u, float v, float amount) {
-            int radius = Math.max(2, Math.min(6, prefs.getInt("size", 85) / 22));
+            int radius = Math.max(2, Math.min(5, prefs.getInt("size", 85) / 30));
             int cx = Math.max(radius + 1, Math.min(GRID_W - radius - 2, (int)(u * (GRID_W - 1))));
             int cy = Math.max(radius + 1, Math.min(GRID_H - radius - 2, (int)(v * (GRID_H - 1))));
             float strength = amount * (prefs.getInt("strength", 90) / 90f);
@@ -158,8 +158,8 @@ public class WaterWallpaperService extends WallpaperService {
             // Keep the coefficient below 0.5 for stability of this 2-D explicit solver.
             int speedSetting = Math.max(20, Math.min(150, prefs.getInt("speed", 75)));
             int viscositySetting = Math.max(20, Math.min(150, prefs.getInt("viscosity", 80)));
-            float wave = 0.24f + ((speedSetting - 20) / 130f) * 0.22f;
-            float damping = 0.994f - ((viscositySetting - 20) / 130f) * 0.012f;
+            float wave = 0.34f + ((speedSetting - 20) / 130f) * 0.15f;
+            float damping = 0.997f - ((viscositySetting - 20) / 130f) * 0.006f;
             for (int y = 1; y < GRID_H - 1; y++) {
                 int row = y * GRID_W;
                 for (int x = 1; x < GRID_W - 1; x++) {
@@ -272,7 +272,9 @@ public class WaterWallpaperService extends WallpaperService {
             if (textureReloadPending) { textureReloadPending=false; createPhotoTexture(); }
             long now=System.nanoTime();
             if(lastFrameNanos==0) lastFrameNanos=now;
-            // One stable solver step per 60 Hz frame keeps the touch response immediate.
+            // Two stable solver substeps per 60 Hz frame make waves travel more quickly
+            // without pushing the 2-D solver beyond its stability limit.
+            simulate();
             simulate();
             lastFrameNanos=now;
             int strength=prefs.getInt("strength",90);
